@@ -86,3 +86,84 @@ else
 fi
 
 printf 'Folder: %s\nMode: %s\n' "$folder" "$mode"
+
+if $apply; then
+    for category in Documents Images Archives Other; do
+        if ! mkdir -p -- "$folder/$category"; then
+            error "could not create category folder: $folder/$category"
+        fi
+    done
+fi
+
+choose_category() {
+    local filename=$1
+    local basename=${filename##*/}
+    local extension=
+
+    if [[ "$basename" == *.* && "$basename" != .* ]]; then
+        extension=${basename##*.}
+    fi
+    extension=$(printf '%s' "$extension" | tr '[:upper:]' '[:lower:]')
+
+    case "$extension" in
+        pdf|txt|doc|docx|ppt|pptx)
+            printf 'Documents'
+            ;;
+        png|jpg|jpeg|gif)
+            printf 'Images'
+            ;;
+        zip|tar|gz)
+            printf 'Archives'
+            ;;
+        *)
+            printf 'Other'
+            ;;
+    esac
+}
+
+planned=0
+moved=0
+skipped=0
+failed=0
+
+while IFS= read -r -d '' source; do
+    name=${source##*/}
+
+    if [[ "$name" == .* ]]; then
+        continue
+    fi
+
+    category=$(choose_category "$name")
+    destination=$folder/$category/$name
+
+    if $apply; then
+        if [[ -e "$destination" || -L "$destination" ]]; then
+            printf 'Skipped: %s (destination already exists)\n' "$name"
+            ((skipped++))
+            continue
+        fi
+
+        if ! mkdir -p -- "$folder/$category"; then
+            printf 'Failed: %s (could not create %s)\n' "$name" "$folder/$category" >&2
+            ((failed++))
+            continue
+        fi
+
+        if mv -n -- "$source" "$destination"; then
+            printf 'Moved: %s -> %s\n' "$name" "$folder/$category"
+            ((moved++))
+        else
+            printf 'Failed: %s (could not move to %s)\n' "$name" "$folder/$category" >&2
+            ((failed++))
+        fi
+    else
+        printf 'Preview: %s -> %s/%s\n' "$name" "$category" "$name"
+        ((planned++))
+    fi
+done < <(find "$folder" -mindepth 1 -maxdepth 1 -type f -print0)
+
+if $apply; then
+    printf 'Summary: moved=%d skipped=%d failed=%d\n' "$moved" "$skipped" "$failed"
+else
+    printf 'Summary: planned=%d\n' "$planned"
+fi
