@@ -136,13 +136,17 @@ while IFS= read -r -d '' source; do
     category=$(choose_category "$name")
     destination=$folder/$category/$name
 
-    if $apply; then
-        if [[ -e "$destination" || -L "$destination" ]]; then
+    if [[ -e "$destination" || -L "$destination" ]]; then
+        if $apply; then
             printf 'Skipped: %s (destination already exists)\n' "$name"
-            ((skipped++))
-            continue
+        else
+            printf 'Skipped (destination exists): %s -> %s\n' "$name" "$folder/$category/$name"
         fi
+        ((skipped++))
+        continue
+    fi
 
+    if $apply; then
         if ! mkdir -p -- "$folder/$category"; then
             printf 'Failed: %s (could not create %s)\n' "$name" "$folder/$category" >&2
             ((failed++))
@@ -165,5 +169,5 @@ done < <(find "$folder" -mindepth 1 -maxdepth 1 -type f -print0)
 if $apply; then
     printf 'Summary: moved=%d skipped=%d failed=%d\n' "$moved" "$skipped" "$failed"
 else
-    printf 'Summary: planned=%d\n' "$planned"
+    printf 'Summary: planned=%d skipped=%d\n' "$planned" "$skipped"
 fi
