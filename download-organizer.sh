@@ -87,12 +87,22 @@ fi
 
 printf 'Folder: %s\nMode: %s\n' "$folder" "$mode"
 
+planned=0
+moved=0
+skipped=0
+failed=0
+
 if $apply; then
     for category in Documents Images Archives Other; do
         if ! mkdir -p -- "$folder/$category"; then
-            error "could not create category folder: $folder/$category"
+            printf 'Failed: could not create category folder: %s\n' "$folder/$category" >&2
+            ((failed++))
         fi
     done
+    if ((failed > 0)); then
+        printf 'Summary: moved=0 skipped=0 failed=%d\n' "$failed"
+        exit 1
+    fi
 fi
 
 choose_category() {
@@ -120,11 +130,6 @@ choose_category() {
             ;;
     esac
 }
-
-planned=0
-moved=0
-skipped=0
-failed=0
 
 while IFS= read -r -d '' source; do
     name=${source##*/}
@@ -154,10 +159,20 @@ while IFS= read -r -d '' source; do
         fi
 
         if mv -n -- "$source" "$destination"; then
-            printf 'Moved: %s -> %s\n' "$name" "$folder/$category"
-            ((moved++))
+            if [[ -e "$source" ]]; then
+                if [[ -e "$destination" || -L "$destination" ]]; then
+                    printf 'Skipped: %s (destination appeared before move)\n' "$name"
+                    ((skipped++))
+                else
+                    printf 'Failed: could not move %s to %s\n' "$source" "$destination" >&2
+                    ((failed++))
+                fi
+            else
+                printf 'Moved: %s -> %s\n' "$name" "$destination"
+                ((moved++))
+            fi
         else
-            printf 'Failed: %s (could not move to %s)\n' "$name" "$folder/$category" >&2
+            printf 'Failed: could not move %s to %s\n' "$source" "$destination" >&2
             ((failed++))
         fi
     else
@@ -168,6 +183,9 @@ done < <(find "$folder" -mindepth 1 -maxdepth 1 -type f -print0)
 
 if $apply; then
     printf 'Summary: moved=%d skipped=%d failed=%d\n' "$moved" "$skipped" "$failed"
+    if ((failed > 0)); then
+        exit 1
+    fi
 else
     printf 'Summary: planned=%d skipped=%d\n' "$planned" "$skipped"
 fi
