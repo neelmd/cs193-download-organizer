@@ -1,5 +1,12 @@
-# Test files
+# Tests
 
-Use sample files in this folder.
+Run the automated checks from the repository root:
 
-Check both modes, duplicate names, spaces, uppercase and missing extensions, an empty folder, and a second run. Check that hidden files, subfolders, and symbolic links stay untouched. Compare file contents before and after each test.
+```bash
+./tests/test_download_organizer.sh
+```
+
+The test creates temporary sample files and checks preview immutability,
+spaces, uppercase, missing and unknown extensions, existing destinations,
+hidden files, subfolders, symbolic links, empty folders, and repeat runs.
+It removes the temporary test data when finished.
