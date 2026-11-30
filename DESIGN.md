@@ -8,7 +8,7 @@ Class documents, screenshots, and ZIP files can get mixed together in a download
 
 ## 1.2 Solution
 
-The Bash script sorts regular files from a chosen folder into Documents, Images, Archives, and Other. It previews planned moves by default. With `--apply`, it creates the category folders and moves the files without replacing existing destination names.
+The Bash script sorts regular files from a chosen folder into extension-based categories. It previews planned moves by default. With `--apply`, it creates category folders and moves files without replacing existing destination names. Interactive prompts let users edit the default category mappings and add categories. Moved files are recorded in an append-only text log in the chosen folder, and `--undo` reverses the most recent run not already undone without overwriting original paths.
 
 ## 2.1 Eisenhower Matrix
 
@@ -17,14 +17,11 @@ The Bash script sorts regular files from a chosen folder into Documents, Images,
 - Sort regular files from one folder into four categories by extension.
 - Preview planned moves by default without changing files or folders.
 - Move files with `--apply`, keep their names, and skip existing destination names.
+- Let users edit default extension mappings and add categories interactively.
+- Append each move to a text log and support undoing the latest recorded run.
+- Never overwrite an original path during undo.
 - Ignore hidden files, subfolders, and symbolic links.
 - Report planned, moved, skipped, and failed counts. Print a clear message for skipped files and failures, and return a nonzero exit status when an apply operation fails.
-
-### Schedule - later versions
-
-- Let the user choose categories and file types.
-- Save a text log of the moves.
-- Add an undo command.
 
 ### Delegate - use existing commands
 
@@ -43,11 +40,11 @@ Documents: `pdf`, `txt`, `doc`, `docx`, `ppt`, `pptx`. Images: `png`, `jpg`, `jp
 ## 2.2 Tech stack
 
 - **Language:** Bash on macOS.
-- **Commands:** `mkdir -p` for category folders, `mv -n` for moves that do not replace existing files, `tr` for lowercase extensions, and `printf` for messages.
-- **Storage:** Files in local category folders. The counts reset each time the script runs.
+- **Commands:** `mkdir -p` for category folders, `mv -n` for moves that do not replace existing files, `tr` for lowercase extensions, and `printf` for messages and the append-only move log.
+- **Storage:** Files in local category folders and an append-only text move log in the selected folder. Summary counts reset each run.
 - **Data source:** Files in the folder I choose.
 - **Tools:** Terminal, a text editor, Git, GitHub, and Excalidraw.
-- **Checks:** Run `./tests/test_download_organizer.sh`. It checks filenames with spaces, uppercase, missing and unknown extensions, existing destinations, preview immutability, apply mode, empty folders, hidden files, subfolders, symbolic links, and repeat runs.
+- **Checks:** Run `./tests/test_download_organizer.sh`. It checks filenames with spaces, uppercase, missing and unknown extensions, custom mappings, existing destinations, preview immutability, apply mode, move logging, undo and undo conflicts, empty folders, hidden files, subfolders, symbolic links, and repeat runs.
 
 ## 2.3 Build plan
 

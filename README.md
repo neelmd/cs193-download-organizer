@@ -11,6 +11,8 @@ Downloads can pile up in one folder. This Bash script sorts files into categorie
 
 By default, the script prints planned moves without creating folders or moving files. Pass `--apply` to create the category folders and move the files.
 
+On an interactive terminal, the script prompts to edit the default extension mappings and add categories. Leave a mapping blank to keep its defaults; enter `-` to clear it. Use `--interactive` to show these prompts when piping input. Without an interactive terminal or that option, the script uses the defaults and reports this on stderr.
+
 | Category | Extensions |
 | --- | --- |
 | Documents | `pdf`, `txt`, `doc`, `docx`, `ppt`, `pptx` |
@@ -18,7 +20,9 @@ By default, the script prints planned moves without creating folders or moving f
 | Archives | `zip`, `tar`, `gz` |
 | Other | Unknown or missing extensions |
 
-Extension matching is case-insensitive. Existing destination names are skipped, not overwritten. Hidden files, subfolders, and symbolic links are left alone. The script prints a summary of planned, moved, skipped, or failed operations; failures produce a nonzero exit status.
+Extension matching is case-insensitive. Unknown or missing extensions always go to `Other`. Existing destination names are skipped, not overwritten. Hidden files, subfolders, and symbolic links are left alone. The script prints a summary of planned, moved, skipped, or failed operations; failures produce a nonzero exit status.
+
+Moved files are recorded in the append-only `.download-organizer.log` text file in the selected folder. Use `--undo <folder>` to reverse the most recent run not already undone. Undo refuses to overwrite a file at its original path; if a conflict prevents undoing a run, resolve it and run undo again.
 
 ## Tests
 
@@ -32,11 +36,7 @@ The test uses temporary sample files and removes them when finished.
 
 ## Tech stack
 
-Bash on macOS: `mkdir -p`, `mv -n`, `tr`, and `printf`. Files stay in local folders.
-
-## Future plans
-
-Custom categories, a move log, and an undo command.
+Bash on macOS: `mkdir -p`, `mv -n`, `tr`, and `printf`. Files and the move log stay in local folders.
 
 ## Diagram
 

@@ -5,13 +5,9 @@
 - Sort files from one folder into four categories.
 - Preview the moves. Leave the files and folders unchanged.
 - Move files with --apply. Keep their names and skip existing destination names.
+- Let the user edit default extension mappings and add categories.
+- Save moves to a text log and undo the latest recorded run without overwriting original paths.
 - Ignore hidden files, subfolders, and symbolic links. Print the planned, moved, skipped, and failed totals.
-
-### Schedule - later versions
-
-- Let the user choose categories and file types.
-- Save a text log of the moves.
-- Add an undo command.
 
 ### Delegate - use existing commands
 
