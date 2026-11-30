@@ -18,17 +18,17 @@ routes them by case-insensitive extension:
 
 | Category | Extensions |
 | --- | --- |
-| Documents | `pdf`, `txt`, `doc`, `docx`, `ppt`, `pptx` |
-| Images | `png`, `jpg`, `jpeg`, `gif` |
-| Archives | `zip`, `tar`, `gz` |
-| Other | Unknown or missing extensions |
+| Documents (Schedule) | `pdf`, `txt`, `doc`, `docx`, `ppt`, `pptx` |
+| Images (Schedule) | `png`, `jpg`, `jpeg`, `gif` |
+| Archives (Schedule) | `zip`, `tar`, `gz` |
+| Other (Schedule) | Unknown or missing extensions |
 
 Hidden files, subfolders, and symbolic links are left alone. Existing
 destination names are skipped rather than overwritten. Preview mode is the
 default; `--apply` performs the moves. Each apply run is recorded in
-`.download-organizer.log` inside the chosen folder, and `--undo` restores the
-most recent run that has not already been undone. Undo will not overwrite a
-file at its original path.
+`.download-organizer.log` inside the chosen folder (Schedule). The `--undo`
+option restores the most recent run that has not already been undone
+(Schedule). Undo will not overwrite a file at its original path.
 
 ![Download Organizer flowchart](docs/system-diagram.png)
 
@@ -48,6 +48,17 @@ Run the automated checks with:
 ./tests/test_download_organizer.sh
 ```
 
+The project and automated test script require macOS. The tests use macOS
+`script` command syntax to verify that a plain terminal run does not prompt.
+
+## Tech Stack
+
+- Bash, tested on macOS.
+- macOS command-line tools: `find`, `mkdir`, `mv`, `printf`, and `tr`.
+- Shell-based automated checks with temporary sample files.
+- A local append-only text file for move history; no network service or
+  external package dependencies.
+
 ## Usage
 
 ```bash
@@ -63,7 +74,8 @@ Without `--interactive`, the default mappings are used without prompting.
 
 ## Example Output
 
-For these sample files in `/Users/alex/Downloads`:
+Captured from a real run in `/private/tmp/download-organizer-readme.JuVWoE/Downloads`
+with these sample files:
 
 ```text
 invoice.PDF
@@ -75,8 +87,8 @@ notes
 ### Preview
 
 ```text
-$ ./download-organizer.sh ~/Downloads
-Folder: /Users/alex/Downloads
+$ ./download-organizer.sh /private/tmp/download-organizer-readme.JuVWoE/Downloads
+Folder: /private/tmp/download-organizer-readme.JuVWoE/Downloads
 Mode: preview
 Preview: invoice.PDF -> Documents/invoice.PDF
 Preview: photo.JPG -> Images/photo.JPG
@@ -88,28 +100,30 @@ Summary: planned=4 skipped=0
 ### Apply
 
 ```text
-$ ./download-organizer.sh --apply ~/Downloads
-Folder: /Users/alex/Downloads
+$ ./download-organizer.sh --apply /private/tmp/download-organizer-readme.JuVWoE/Downloads
+Folder: /private/tmp/download-organizer-readme.JuVWoE/Downloads
 Mode: apply
-Moved: invoice.PDF -> /Users/alex/Downloads/Documents/invoice.PDF
-Moved: photo.JPG -> /Users/alex/Downloads/Images/photo.JPG
-Moved: notes -> /Users/alex/Downloads/Other/notes
-Moved: archive.zip -> /Users/alex/Downloads/Archives/archive.zip
+Moved: invoice.PDF -> /private/tmp/download-organizer-readme.JuVWoE/Downloads/Documents/invoice.PDF
+Moved: photo.JPG -> /private/tmp/download-organizer-readme.JuVWoE/Downloads/Images/photo.JPG
+Moved: notes -> /private/tmp/download-organizer-readme.JuVWoE/Downloads/Other/notes
+Moved: archive.zip -> /private/tmp/download-organizer-readme.JuVWoE/Downloads/Archives/archive.zip
 Summary: moved=4 skipped=0 failed=0
 ```
 
 ### Undo
 
 ```text
-$ ./download-organizer.sh --undo ~/Downloads
-Undoing run 1796000237.99768.28666 in /Users/alex/Downloads
-Restored: /Users/alex/Downloads/Archives/archive.zip
-Restored: /Users/alex/Downloads/Other/notes
-Restored: /Users/alex/Downloads/Images/photo.JPG
-Restored: /Users/alex/Downloads/invoice.PDF
+$ ./download-organizer.sh --undo /private/tmp/download-organizer-readme.JuVWoE/Downloads
+Undoing run 1796001837.43195.6915 in /private/tmp/download-organizer-readme.JuVWoE/Downloads
+Restored: /private/tmp/download-organizer-readme.JuVWoE/Downloads/archive.zip
+Restored: /private/tmp/download-organizer-readme.JuVWoE/Downloads/notes
+Restored: /private/tmp/download-organizer-readme.JuVWoE/Downloads/photo.JPG
+Restored: /private/tmp/download-organizer-readme.JuVWoE/Downloads/invoice.PDF
 Summary: undone=4 skipped=0 failed=0
 ```
 
+This sample output was captured from the script; the temporary folder was
+removed afterward. On your computer, use the path to your own folder instead.
 Run-specific IDs and paths vary. If an original path is occupied during undo,
 the script reports the conflict instead of replacing that file; remove or move
 the conflicting file and retry undo.
@@ -124,6 +138,8 @@ the conflicting file and retry undo.
 - [x] Test spaces, uppercase and missing extensions, duplicates, and repeat
   runs.
 - [ ] Record and publish a 3–4 minute project demo.
+- [ ] Let users choose a custom location for the move log.
+- [ ] Add common audio and video extensions to the default mappings.
 
 ## Demo
 
