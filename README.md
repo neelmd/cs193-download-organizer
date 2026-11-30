@@ -4,6 +4,10 @@ A Bash utility that sorts files from a chosen folder by extension. It previews
 changes first, avoids overwriting existing files, and can undo the latest
 recorded move run.
 
+# Video Explaining Final Project
+https://youtu.be/w4KDBrMpTSk
+
+
 ## The Problem
 
 Files in a downloads folder can pile up and become difficult to find. Sorting
