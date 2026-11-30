@@ -17,11 +17,14 @@ The Bash script sorts regular files from a chosen folder into extension-based ca
 - Sort regular files from one folder into four categories by extension.
 - Preview planned moves by default without changing files or folders.
 - Move files with `--apply`, keep their names, and skip existing destination names.
-- Let users edit default extension mappings and add categories interactively.
-- Append each move to a text log and support undoing the latest recorded run.
-- Never overwrite an original path during undo.
 - Ignore hidden files, subfolders, and symbolic links.
 - Report planned, moved, skipped, and failed counts. Print a clear message for skipped files and failures, and return a nonzero exit status when an apply operation fails.
+
+### Schedule - later versions
+
+- Let the user choose categories and file types.
+- Save a text log of the moves.
+- Add an undo command.
 
 ### Delegate - use existing commands
 
