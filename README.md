@@ -18,17 +18,17 @@ routes them by case-insensitive extension:
 
 | Category | Extensions |
 | --- | --- |
-| Documents (Schedule) | `pdf`, `txt`, `doc`, `docx`, `ppt`, `pptx` |
-| Images (Schedule) | `png`, `jpg`, `jpeg`, `gif` |
-| Archives (Schedule) | `zip`, `tar`, `gz` |
-| Other (Schedule) | Unknown or missing extensions |
+| Documents | `pdf`, `txt`, `doc`, `docx`, `ppt`, `pptx` |
+| Images | `png`, `jpg`, `jpeg`, `gif` |
+| Archives | `zip`, `tar`, `gz` |
+| Other | Unknown or missing extensions |
 
 Hidden files, subfolders, and symbolic links are left alone. Existing
 destination names are skipped rather than overwritten. Preview mode is the
 default; `--apply` performs the moves. Each apply run is recorded in
-`.download-organizer.log` inside the chosen folder (Schedule). The `--undo`
-option restores the most recent run that has not already been undone
-(Schedule). Undo will not overwrite a file at its original path.
+`.download-organizer.log` inside the chosen folder. The `--undo` option
+restores the most recent run that has not already been undone. Undo will not
+overwrite a file at its original path.
 
 ![Download Organizer flowchart](docs/system-diagram.png)
 
@@ -133,8 +133,8 @@ the conflicting file and retry undo.
 - [x] Classify files into Documents, Images, Archives, and Other.
 - [x] Preview planned moves without changing files or folders.
 - [x] Apply moves, skip existing destinations, and report operation totals.
-- [x] Customize extension mappings and categories with `--interactive`.
-- [x] Record moves in a text log and undo the latest eligible run.
+- [x] (Schedule) Customize extension mappings and categories with `--interactive`.
+- [x] (Schedule) Record moves in a text log and undo the latest eligible run.
 - [x] Test spaces, uppercase and missing extensions, duplicates, and repeat
   runs.
 - [ ] Record and publish a 3–4 minute project demo.
