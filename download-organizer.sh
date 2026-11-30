@@ -359,7 +359,7 @@ normalize_extensions() {
     normalized_extensions=$normalized
 }
 
-if $interactive || [[ -t 0 ]]; then
+if $interactive; then
     for i in 0 1 2; do
         printf -v default_list '%s' "${extensions[i]}"
         IFS=' ' read -r -a default_parts <<< "$default_list"

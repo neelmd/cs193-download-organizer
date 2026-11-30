@@ -75,7 +75,13 @@ done
 custom="$tmp/custom"
 mkdir "$custom"
 printf 'markdown\n' > "$custom/notes.MD"
+script -q /dev/null "$organizer" "$custom" > "$output"
+if grep -Fq 'extensions [' "$output"; then
+    printf 'Test failed: a plain run prompted on a terminal\n' >&2
+    exit 1
+fi
 printf 'md\n\n\nMarkdown\nmarkdown\n\n' | "$organizer" --interactive "$custom" > "$output" 2>&1
+assert_contains "$output" 'Documents extensions'
 assert_contains "$output" 'Preview: notes.MD -> Documents/notes.MD'
 printf 'md\n\n\nMarkdown\nmarkdown\n\n' | "$organizer" --interactive --apply "$custom" > "$output" 2>&1
 assert_contains "$output" 'Summary: moved=1 skipped=0 failed=0'
