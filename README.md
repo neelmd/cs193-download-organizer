@@ -11,7 +11,7 @@ Downloads can pile up in one folder. This Bash script sorts files into categorie
 
 By default, the script prints planned moves without creating folders or moving files. Pass `--apply` to create the category folders and move the files.
 
-On an interactive terminal, the script prompts to edit the default extension mappings and add categories. Leave a mapping blank to keep its defaults; enter `-` to clear it. Use `--interactive` to show these prompts when piping input. Without an interactive terminal or that option, the script uses the defaults and reports this on stderr.
+On an interactive terminal, the script prompts to edit the default extension mappings and add categories. Leave a mapping blank to keep its defaults; enter `-` to clear it. Use `--interactive` to show these prompts when piping input. Without an interactive terminal or that option, the script uses the defaults without prompting.
 
 | Category | Extensions |
 | --- | --- |

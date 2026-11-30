@@ -108,6 +108,7 @@ log_file=$folder/.download-organizer.log
 
 encode_log_path() {
     local value=$1
+    # Escape record delimiters so unusual filenames stay on one log line.
     value=${value//%/%25}
     value=${value//$'\t'/%09}
     value=${value//$'\n'/%0A}
@@ -137,16 +138,13 @@ append_move_event() {
     printf '%s\t%s\t%s\t%s\n' "$event" "$run_id" "$encoded_source" "$encoded_destination" >> "$log_file"
 }
 
-undo_latest_run() {
-    local event run_id encoded_source encoded_destination source destination latest_run= run_index i
-    local undone=0 skipped=0 failed=0
-    local -a run_ids=() run_done=() move_run_ids=() all_sources=() all_destinations=() all_restored=()
-    local -a sources=() destinations=() restored=()
-
+load_move_history() {
+    local event run_id encoded_source encoded_destination source destination run_index i
     if [[ -L "$log_file" || ! -f "$log_file" || ! -r "$log_file" ]]; then
         error "no readable move log found at $log_file"
     fi
 
+    # Replay the append-only log to reconstruct runs and completed restores.
     while IFS=$'\t' read -r event run_id encoded_source encoded_destination; do
         [[ -z "$event" ]] && continue
         case "$event" in
@@ -159,50 +157,63 @@ undo_latest_run() {
                 decode_log_path "$encoded_destination"
                 destination=$decoded_log_path
                 if [[ "$event" == M ]]; then
-                    run_index=-1
-                    for ((i=0; i<${#run_ids[@]}; i++)); do
-                        if [[ "${run_ids[i]}" == "$run_id" ]]; then
-                            run_index=$i
-                            break
-                        fi
-                    done
-                    if ((run_index < 0)); then
-                        run_ids+=("$run_id")
-                        run_done+=(false)
-                    fi
-                    move_run_ids+=("$run_id")
-                    all_sources+=("$source")
-                    all_destinations+=("$destination")
-                    all_restored+=(false)
+                    record_logged_move "$run_id" "$source" "$destination"
                 else
-                    for ((i=${#all_sources[@]} - 1; i >= 0; i--)); do
-                        if [[ "${move_run_ids[i]}" == "$run_id" &&
-                              "${all_sources[i]}" == "$source" &&
-                              "${all_destinations[i]}" == "$destination" ]]; then
-                            all_restored[i]=true
-                            break
-                        fi
-                    done
+                    mark_logged_move_restored "$run_id" "$source" "$destination"
                 fi
                 ;;
             U)
-                run_index=-1
-                for ((i=0; i<${#run_ids[@]}; i++)); do
-                    if [[ "${run_ids[i]}" == "$run_id" ]]; then
-                        run_index=$i
-                        break
-                    fi
-                done
-                if ((run_index >= 0)); then
-                    run_done[run_index]=true
-                fi
+                mark_logged_run_done "$run_id"
                 ;;
             *)
                 error "unrecognized event in move log: $log_file"
                 ;;
         esac
     done < "$log_file"
+}
 
+record_logged_move() {
+    local run_id=$1 source=$2 destination=$3 i found=false
+    for ((i=0; i<${#run_ids[@]}; i++)); do
+        if [[ "${run_ids[i]}" == "$run_id" ]]; then
+            found=true
+            break
+        fi
+    done
+    if ! $found; then
+        run_ids+=("$run_id")
+        run_done+=(false)
+    fi
+    move_run_ids+=("$run_id")
+    all_sources+=("$source")
+    all_destinations+=("$destination")
+    all_restored+=(false)
+}
+
+mark_logged_move_restored() {
+    local run_id=$1 source=$2 destination=$3 i
+    for ((i=${#all_sources[@]} - 1; i >= 0; i--)); do
+        if [[ "${move_run_ids[i]}" == "$run_id" &&
+              "${all_sources[i]}" == "$source" &&
+              "${all_destinations[i]}" == "$destination" ]]; then
+            all_restored[i]=true
+            break
+        fi
+    done
+}
+
+mark_logged_run_done() {
+    local run_id=$1 i
+    for ((i=0; i<${#run_ids[@]}; i++)); do
+        if [[ "${run_ids[i]}" == "$run_id" ]]; then
+            run_done[i]=true
+            break
+        fi
+    done
+}
+
+select_latest_undo_run() {
+    local i
     if ((${#run_ids[@]} == 0)); then
         error "no recorded moves to undo in $log_file"
     fi
@@ -214,8 +225,7 @@ undo_latest_run() {
         fi
     done
     if [[ -z "$latest_run" ]]; then
-        printf 'All recorded runs have already been undone.\n'
-        return 0
+        return 1
     fi
     for ((i=0; i<${#all_sources[@]}; i++)); do
         if [[ "${move_run_ids[i]}" == "$latest_run" ]]; then
@@ -224,57 +234,49 @@ undo_latest_run() {
             restored+=("${all_restored[i]}")
         fi
     done
+    return 0
+}
 
-    printf 'Undoing run %s in %s\n' "$latest_run" "$folder"
-    for ((i=${#sources[@]} - 1; i >= 0; i--)); do
-        source=${sources[i]}
-        destination=${destinations[i]}
+restore_logged_move() {
+    local source=$1 destination=$2 was_restored=$3
 
-        if ${restored[i]}; then
-            printf 'Skipped: already restored %s\n' "$source"
+    if $was_restored; then
+        printf 'Skipped: already restored %s\n' "$source"
+        ((skipped++))
+    elif [[ -e "$source" || -L "$source" ]]; then
+        if [[ -e "$destination" || -L "$destination" ]]; then
+            printf 'Skipped: cannot restore %s; source path already exists\n' "$source" >&2
             ((skipped++))
-            continue
-        fi
-        if [[ -e "$source" || -L "$source" ]]; then
-            if [[ -e "$destination" || -L "$destination" ]]; then
-                printf 'Skipped: cannot restore %s; source path already exists\n' "$source" >&2
-                ((skipped++))
-                ((failed++))
-                continue
-            fi
-            if ! append_move_event V "$latest_run" "$source" "$destination"; then
-                printf 'Failed: could not record restored file %s\n' "$source" >&2
-                ((failed++))
-            else
-                printf 'Skipped: already restored %s\n' "$source"
-                ((skipped++))
-            fi
-            continue
-        fi
-        if [[ ! -e "$destination" && ! -L "$destination" ]]; then
-            printf 'Failed: neither moved file nor original exists: %s\n' "$source" >&2
             ((failed++))
-            continue
-        fi
-
-        if mv -n -- "$destination" "$source" && [[ ! -e "$destination" ]]; then
-            if append_move_event V "$latest_run" "$source" "$destination"; then
-                printf 'Restored: %s\n' "$source"
-                ((undone++))
-            else
-                printf 'Failed: restored %s but could not update the move log\n' "$source" >&2
-                ((failed++))
-            fi
-        elif [[ -e "$source" || -L "$source" ]]; then
-            printf 'Skipped: cannot restore %s; source path appeared during undo\n' "$source" >&2
-            ((skipped++))
+        elif ! append_move_event V "$latest_run" "$source" "$destination"; then
+            printf 'Failed: could not record restored file %s\n' "$source" >&2
             ((failed++))
         else
-            printf 'Failed: could not restore %s from %s\n' "$source" "$destination" >&2
+            printf 'Skipped: already restored %s\n' "$source"
+            ((skipped++))
+        fi
+    elif [[ ! -e "$destination" && ! -L "$destination" ]]; then
+        printf 'Failed: neither moved file nor original exists: %s\n' "$source" >&2
+        ((failed++))
+    elif mv -n -- "$destination" "$source" && [[ ! -e "$destination" ]]; then
+        if append_move_event V "$latest_run" "$source" "$destination"; then
+            printf 'Restored: %s\n' "$source"
+            ((undone++))
+        else
+            printf 'Failed: restored %s but could not update the move log\n' "$source" >&2
             ((failed++))
         fi
-    done
+    elif [[ -e "$source" || -L "$source" ]]; then
+        printf 'Skipped: cannot restore %s; source path appeared during undo\n' "$source" >&2
+        ((skipped++))
+        ((failed++))
+    else
+        printf 'Failed: could not restore %s from %s\n' "$source" "$destination" >&2
+        ((failed++))
+    fi
+}
 
+finish_undo_run() {
     if ((failed == 0)); then
         if ! printf 'U\t%s\n' "$latest_run" >> "$log_file"; then
             printf 'Failed: could not mark run %s as undone in the move log\n' "$latest_run" >&2
@@ -285,6 +287,27 @@ undo_latest_run() {
     if ((failed > 0)); then
         return 1
     fi
+}
+
+undo_latest_run() {
+    local i
+    local latest_run= undone=0 skipped=0 failed=0
+    local -a run_ids=() run_done=() move_run_ids=() all_sources=() all_destinations=() all_restored=()
+    local -a sources=() destinations=() restored=()
+
+    load_move_history
+    if ! select_latest_undo_run; then
+        printf 'All recorded runs have already been undone.\n'
+        return 0
+    fi
+
+    printf 'Undoing run %s in %s\n' "$latest_run" "$folder"
+    # Restore in reverse order, matching the order in which files were moved.
+    for ((i=${#sources[@]} - 1; i >= 0; i--)); do
+        restore_logged_move "${sources[i]}" "${destinations[i]}" "${restored[i]}"
+    done
+
+    finish_undo_run
 }
 
 if $undo; then
@@ -312,6 +335,7 @@ normalize_extensions() {
     local -a parts=()
 
     if [[ "$raw" == "-" ]]; then
+        # A cleared mapping sends those extensions to Other.
         normalized_extensions=
         return 0
     fi
@@ -378,8 +402,6 @@ if $interactive || [[ -t 0 ]]; then
         categories=("${categories[@]}" "$category")
         extensions=("${extensions[@]}" "$normalized_extensions")
     done
-elif [[ ! -t 0 ]]; then
-    printf 'Non-interactive input: using default category mappings.\n' >&2
 fi
 
 for ((i=0; i<${#categories[@]}; i++)); do
@@ -410,6 +432,7 @@ category_for_file() {
             fi
         done
     done
+    # Other is the fallback for both missing and unrecognized extensions.
     selected_category=Other
 }
 
@@ -463,6 +486,7 @@ while IFS= read -r -d '' source; do
             ((failed++))
             continue
         fi
+        # Record intent before moving so an interrupted run remains recoverable.
         if mv -n -- "$source" "$destination"; then
             if [[ -e "$source" ]]; then
                 if [[ -e "$destination" || -L "$destination" ]]; then
